@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Master : Les Homophones</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        .option-btn {
+            transition: all 0.2s ease;
+            border: 2px solid #e2e8f0;
+        }
+
+        .option-btn:hover {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+            transform: translateY(-2px);
+        }
+
+        .correct {
+            background-color: #dcfce7 !important;
+            border-color: #22c55e !important;
+            color: #166534 !important;
+        }
+
+        .incorrect {
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #991b1b !important;
+        }
+
+        .progress-bar {
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center">
+
+    <div id="game-container" class="max-w-2xl w-full">
+        <!-- Écran de démarrage -->
+        <div id="start-screen" class="glass-card p-8 text-center">
+            <h1 class="text-3xl font-bold text-gray-800 mb-4">Maître des Homophones</h1>
+            <p class="text-gray-600 mb-8">Prêt à relever le défi des 30 questions de grammaire ? Travaillez vos a/à, son/sont, on/ont et bien plus.</p>
+            <button onclick="startGame()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-all">
+                Commencer le Quiz
+            </button>
+        </div>
+
+        <!-- Interface de Jeu (cachée au début) -->
+        <div id="quiz-ui" class="glass-card p-6 md:p-8 hidden">
+            <!-- Header : Progression -->
+            <div class="flex justify-between items-center mb-6">
+                <span class="text-sm font-semibold text-blue-600 uppercase tracking-wider">Question <span id="current-count">1</span> / 30</span>
+                <span class="text-sm font-bold text-gray-500">Score: <span id="current-score">0</span></span>
+            </div>
+            
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-8">
+                <div id="progress-indicator" class="progress-bar bg-blue-600 h-2.5 rounded-full" style="width: 3.33%"></div>
+            </div>
+
+            <!-- Question -->
+            <div id="question-text" class="text-xl md:text-2xl font-semibold text-gray-800 mb-8 leading-relaxed text-center">
+                <!-- Texte injecté ici -->
+            </div>
+
+            <!-- Options -->
+            <div id="options-container" class="grid grid-cols-1 gap-4 mb-8">
+                <!-- Boutons injectés ici -->
+            </div>
+
+            <!-- Feedback -->
+            <div id="feedback" class="hidden p-4 rounded-xl mb-6 text-center animate-pulse">
+                <!-- Message de réussite/erreur -->
+            </div>
+
+            <button id="next-btn" onclick="nextQuestion()" class="hidden w-full bg-gray-800 hover:bg-black text-white font-bold py-3 px-6 rounded-xl transition-all">
+                Question suivante &rarr;
+            </button>
+        </div>
+
+        <!-- Écran de Fin -->
+        <div id="end-screen" class="glass-card p-8 text-center hidden">
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Quiz Terminé !</h2>
+            <div class="text-6xl my-6">🏆</div>
+            <p class="text-xl text-gray-600 mb-6">Votre score final est de :</p>
+            <div class="text-5xl font-bold text-blue-600 mb-8"><span id="final-score">0</span> / 30</div>
+            <p id="evaluation" class="text-gray-500 mb-8 italic"></p>
+            <button onclick="location.reload()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition-all">
+                Recommencer
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "Il ___ mangé toute sa pomme.", options: ["a", "à"], correct: 0, explanation: "Verbe avoir (on peut dire 'avait')." },
+            { q: "Ils ___ partis très tôt ce matin.", options: ["sont", "son"], correct: 0, explanation: "Verbe être au pluriel (on peut dire 'étaient')." },
+            { q: "___ dit qu'il va pleuvoir demain.", options: ["On", "Ont"], correct: 0, explanation: "Pronom sujet (remplaçable par 'Il')." },
+            { q: "Veux-tu du thé ___ du café ?", options: ["ou", "où"], correct: 0, explanation: "Exprime un choix (remplaçable par 'ou bien')." },
+            { q: "J'aime les fruits, ___ je déteste les légumes.", options: ["mais", "mes"], correct: 0, explanation: "Exprime une opposition." },
+            { q: "Regarde ___ fleurs, elles sont magnifiques !", options: ["ces", "ses"], correct: 0, explanation: "Démonstratif (pour montrer du doigt)." },
+            { q: "Il a oublié ___ clés sur la table.", options: ["ses", "ces"], correct: 0, explanation: "Possessif (les siennes)." },
+            { q: "___ incroyable de voir un tel spectacle.", options: ["C'est", "Ses"], correct: 0, explanation: "Contracté de 'Cela est'." },
+            { q: "Je vais ___ la plage cet après-midi.", options: ["à", "a"], correct: 0, explanation: "Préposition de lieu (ne peut pas être remplacé par 'avait')." },
+            { q: "Il range ___ jouets dans le coffre.", options: ["ses", "son"], correct: 0, explanation: "Possessif pluriel (devant 'jouets')." },
+            { q: "Le chat poursuit ___ ombre.", options: ["son", "sont"], correct: 0, explanation: "Possessif (l'ombre du chat)." },
+            { q: "Elles ___ reçu un beau cadeau.", options: ["ont", "on"], correct: 0, explanation: "Verbe avoir au pluriel." },
+            { q: "___ habites-tu exactement ?", options: ["Où", "Ou"], correct: 0, explanation: "Adverbe de lieu." },
+            { q: "Ce sont ___ chaussures préférées.", options: ["mes", "mais"], correct: 0, explanation: "Possessif (les miennes)." },
+            { q: "___ un secret qu'il ne faut pas répéter.", options: ["C'est", "Ses"], correct: 0, explanation: "Cela est un secret." },
+            { q: "Les enfants ___ sagement assis.", options: ["sont", "son"], correct: 0, explanation: "Verbe être." },
+            { q: "Elle ___ peur du noir.", options: ["a", "à"], correct: 0, explanation: "Verbe avoir ('Elle avait peur')." },
+            { q: "___ travaille dur pour réussir.", options: ["On", "Ont"], correct: 0, explanation: "Pronom sujet." },
+            { q: "Le village ___ je suis né est petit.", options: ["où", "ou"], correct: 0, explanation: "Lieu." },
+            { q: "Il pleut, ___ nous sortons quand même.", options: ["mais", "mes"], correct: 0, explanation: "Opposition." },
+            { q: "___ enfants sont très polis.", options: ["Ses", "C'est"], correct: 0, explanation: "Possessif pluriel." },
+            { q: "C'est ___ livre, pas le mien.", options: ["son", "sont"], correct: 0, explanation: "Possessif singulier." },
+            { q: "Ils ___ un chien très affectueux.", options: ["ont", "on"], correct: 0, explanation: "Verbe avoir." },
+            { q: "Je ne sais pas ___ j'ai mis mes lunettes.", options: ["où", "ou"], correct: 0, explanation: "Lieu." },
+            { q: "J'ai perdu ___ gants dans le bus.", options: ["mes", "mais"], correct: 0, explanation: "Possessif (les miens)." },
+            { q: "___ hiver, il fait très froid.", options: ["Cet", "Ses"], correct: 0, explanation: "Démonstratif masculin." },
+            { q: "___ dommage qu'il ne vienne pas.", options: ["C'est", "Ses"], correct: 0, explanation: "Cela est dommage." },
+            { q: "Il va ___ Paris pour son travail.", options: ["à", "a"], correct: 0, explanation: "Préposition." },
+            { q: "Les sportifs ___ fatigués.", options: ["sont", "son"], correct: 0, explanation: "Verbe être." },
+            { q: "Regarde ___ beau paysage !", options: ["ce", "se"], correct: 0, explanation: "Démonstratif singulier." }
+        ];
+
+        let currentIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-ui').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            hasAnswered = false;
+            const qData = questions[currentIndex];
+            const qText = document.getElementById('question-text');
+            const optionsContainer = document.getElementById('options-container');
+            const feedback = document.getElementById('feedback');
+            const nextBtn = document.getElementById('next-btn');
+
+            // Mise à jour de l'UI
+            document.getElementById('current-count').innerText = currentIndex + 1;
+            document.getElementById('progress-indicator').style.width = ((currentIndex + 1) / 30 * 100) + '%';
+            
+            feedback.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            
+            // On remplace le blanc par un trait souligné
+            qText.innerHTML = qData.q.replace('___', '<span class="text-blue-600 border-b-2 border-blue-600 px-2">...</span>');
+            
+            optionsContainer.innerHTML = '';
+            qData.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn bg-white text-gray-700 font-semibold py-4 px-6 rounded-xl text-lg';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, btn) {
+            if (hasAnswered) return;
+            hasAnswered = true;
+
+            const qData = questions[currentIndex];
+            const feedback = document.getElementById('feedback');
+            const nextBtn = document.getElementById('next-btn');
+            const scoreDisplay = document.getElementById('current-score');
+
+            const allBtns = document.querySelectorAll('.option-btn');
+            
+            if (selectedIndex === qData.correct) {
+                score++;
+                btn.classList.add('correct');
+                feedback.innerText = "Correct ! " + qData.explanation;
+                feedback.className = "p-4 rounded-xl mb-6 text-center block bg-green-100 text-green-700 font-medium";
+            } else {
+                btn.classList.add('incorrect');
+                allBtns[qData.correct].classList.add('correct');
+                feedback.innerText = "Erreur. " + qData.explanation;
+                feedback.className = "p-4 rounded-xl mb-6 text-center block bg-red-100 text-red-700 font-medium";
+            }
+
+            scoreDisplay.innerText = score;
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < questions.length) {
+                loadQuestion();
+            } else {
+                showEndScreen();
+            }
+        }
+
+        function showEndScreen() {
+            document.getElementById('quiz-ui').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+            
+            const eval = document.getElementById('evaluation');
+            if (score === 30) eval.innerText = "Parfait ! Vous êtes un expert en orthographe.";
+            else if (score >= 24) eval.innerText = "Excellent travail, presque aucune erreur !";
+            else if (score >= 15) eval.innerText = "Bon résultat, mais quelques révisions sont nécessaires.";
+            else eval.innerText = "Continuez à vous entraîner, la grammaire s'apprend par la pratique !";
+        }
+    </script>
+</body>
+</html>
